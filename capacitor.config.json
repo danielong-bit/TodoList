@@ -1,0 +1,16 @@
+{
+  "appId": "com.quietdesk.todo",
+  "appName": "QuietDesk Todo",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "plugins": {
+    "GoogleAuth": {
+      "scopes": [
+        "profile",
+        "email",
+        "https://www.googleapis.com/auth/drive.appdata"
+      ],
+      "forceCodeForRefreshToken": true
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "QuietDesk Todo",
+  "short_name": "QuietDesk",
+  "description": "小巧、安静的浅色半透明桌面待办与晚间复盘工具",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#262e28",
+  "theme_color": "#f2f1ec",
+  "icons": [
+    {
+      "src": "/assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

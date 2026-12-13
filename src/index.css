@@ -1,0 +1,799 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    user-select: none;
+    overflow: hidden;
+    background-color: var(--surface);
+    color: var(--ink);
+  }
+
+  input, textarea {
+    user-select: text;
+  }
+}
+
+.font-mono-tabular {
+  font-family: 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Quiet custom scrollbars for Light & Dark themes */
+.widget-scroll::-webkit-scrollbar,
+.widget-scroll-dark::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.widget-scroll::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.03);
+  border-radius: 9999px;
+}
+
+.widget-scroll::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.18);
+  border-radius: 9999px;
+  transition: background 150ms ease;
+}
+
+.widget-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.32);
+}
+
+.widget-scroll-dark::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 9999px;
+}
+
+.widget-scroll-dark::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 9999px;
+  transition: background 150ms ease;
+}
+
+.widget-scroll-dark::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.38);
+}
+
+.dark-native-inputs {
+  color-scheme: dark;
+}
+
+/* ============================================================================
+   WARM ZEN DESK DESIGN SYSTEM — UNIFIED DUAL-MODE SEMANTIC TOKENS
+   Single source of truth for Light (Warm Washi) & Dark (Late-Night Desk Charcoal)
+   ============================================================================ */
+:root {
+  /* Core Warm Zen Desk Semantic Tokens (Light Mode) */
+  --surface: #F5F2EC;
+  --card: #FFFDF9;
+  --card-subtle: #EFECE4;
+  --card-elevated: #FFFDF9;
+  --card-hover: #EAE5DB;
+  --rail: #1E1B18;
+  --ink: #1E1B18;
+  --ink-on-accent: #FFFDF9;
+  --ink-on-dark: #F4EFE6;
+  --muted: #78716C;
+  --muted-on-dark: #A8A096;
+
+  /* Semantic Accents — Warm Terracotta (Focus/Active) & Matcha Sage (Completion/Growth) */
+  --accent: #D96B43;
+  --accent-hover: #C45A34;
+  --accent-soft: rgba(217, 107, 67, 0.12);
+  --accent-border: rgba(217, 107, 67, 0.32);
+  --accent-wash: rgba(217, 107, 67, 0.11);
+  --accent-wash-strong: rgba(217, 107, 67, 0.20);
+  --calm: #568568;
+  --calm-soft: rgba(86, 133, 104, 0.13);
+  --calm-border: rgba(86, 133, 104, 0.30);
+
+  /* Legacy alias kept mapped to Warm Terracotta so zero neon lime ever leaks */
+  --lime: #D96B43;
+
+  /* Borders, Elevation & Geometry */
+  --border-color: rgba(30, 27, 24, 0.08);
+  --border: 1px solid var(--border-color);
+  --card-shadow: 0 1px 2px rgba(30, 27, 24, 0.04);
+  --dashed-stroke: rgba(30, 27, 24, 0.20);
+  --dashed-on-accent: rgba(217, 107, 67, 0.38);
+  --dashed-on-dark: rgba(244, 239, 230, 0.22);
+  --track-bg: rgba(30, 27, 24, 0.055);
+  --r: 20px;
+  --r-inner: 14px;
+  --gap: 16px;
+
+  /* QuietDesk aliases bound to Warm Zen Desk tokens */
+  --qd-dark-bg: #121110;
+  --qd-dark-surface-1: #1C1A17;
+  --qd-dark-surface-2: #25221E;
+  --qd-dark-surface-3: #2E2A25;
+  --qd-dark-surface-4: #38332D;
+  --qd-accent: #D96B43;
+  --qd-accent-hover: #C45A34;
+  --qd-accent-dark: #D96B43;
+  --qd-squircle-scale: 1;
+}
+
+[data-theme="dark"] {
+  --surface: #121110;
+  --card: #1C1A17;
+  --card-subtle: #25221E;
+  --card-elevated: #221F1B;
+  --card-hover: #2C2823;
+  --rail: #171512;
+  --ink: #F4EFE6;
+  --ink-on-accent: #FFFDF9;
+  --ink-on-dark: #F4EFE6;
+  --muted: #9C948A;
+  --muted-on-dark: #9C948A;
+
+  --accent: #D96B43;
+  --accent-hover: #E37B54;
+  --accent-soft: rgba(217, 107, 67, 0.14);
+  --accent-border: rgba(217, 107, 67, 0.36);
+  --accent-wash: rgba(217, 107, 67, 0.14);
+  --accent-wash-strong: rgba(217, 107, 67, 0.24);
+  --calm: #568568;
+  --calm-soft: rgba(86, 133, 104, 0.20);
+  --calm-border: rgba(86, 133, 104, 0.36);
+  --lime: #D96B43;
+
+  --border-color: rgba(244, 239, 230, 0.085);
+  --border: 1px solid var(--border-color);
+  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 6px 20px rgba(0, 0, 0, 0.26);
+  --dashed-stroke: rgba(244, 239, 230, 0.20);
+  --dashed-on-accent: rgba(217, 107, 67, 0.42);
+  --dashed-on-dark: rgba(244, 239, 230, 0.22);
+  --track-bg: rgba(244, 239, 230, 0.07);
+}
+
+/* Unified Warm Zen Surface Helpers */
+.finesse-surface {
+  background-color: var(--surface);
+  color: var(--ink);
+}
+
+.finesse-card {
+  background-color: var(--card);
+  color: var(--ink);
+  border: var(--border);
+  box-shadow: var(--card-shadow);
+  border-radius: var(--r);
+}
+
+.finesse-card-subtle {
+  background-color: var(--card-subtle);
+  color: var(--ink);
+  border: var(--border);
+  border-radius: var(--r);
+}
+
+.finesse-card-elevated {
+  background-color: var(--card-elevated);
+  color: var(--ink);
+  border: var(--border);
+  box-shadow: var(--card-shadow);
+  border-radius: var(--r);
+}
+
+/* Warm soft-tinted terracotta card — soothing during deep work */
+.finesse-card-accent {
+  background-color: var(--accent-soft);
+  color: var(--ink);
+  border: 1px solid var(--accent-border);
+  box-shadow: var(--card-shadow);
+  border-radius: var(--r);
+}
+
+/* High-contrast Warm Espresso priority card */
+.finesse-card-dark {
+  background-color: #1E1B18;
+  color: var(--ink-on-dark);
+  border: 1px solid rgba(244, 239, 230, 0.10);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  border-radius: var(--r);
+}
+
+[data-theme="dark"] .finesse-card-dark {
+  background-color: #24201C;
+  border: 1px solid rgba(244, 239, 230, 0.11);
+}
+
+/* Tactile write-back delta badge pop & capsule slot illumination */
+@keyframes finesse-delta-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.88);
+  }
+  18% {
+    opacity: 1;
+    transform: translateY(0) scale(1.04);
+  }
+  80% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.94);
+  }
+}
+
+.finesse-delta-badge {
+  animation: finesse-delta-pop 1.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes finesse-slot-pulse {
+  0% {
+    transform: scaleY(0.78);
+  }
+  55% {
+    transform: scaleY(1.06);
+  }
+  100% {
+    transform: scaleY(1);
+  }
+}
+
+.finesse-slot-active {
+  animation: finesse-slot-pulse 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Apple-style Continuous Curvature Corners (G2 squircle) with calibrated radius boost.
+   At identical pixel values a squircle reads slightly squarer than a circular arc, so
+   radii are scaled by ~1.42x only when native `corner-shape: squircle` is supported.
+   Unsupported browsers cleanly fall back to standard circular radii without breaking layout. */
+@supports (corner-shape: squircle) {
+  :root {
+    --qd-squircle-scale: 1.42;
+    --radius-xs: 0.1875rem;   /* 2px  -> 3px  */
+    --radius-sm: 0.375rem;    /* 4px  -> 6px  */
+    --radius-md: 0.5625rem;   /* 6px  -> 9px  */
+    --radius-lg: 0.75rem;     /* 8px  -> 12px */
+    --radius-xl: 1.0625rem;   /* 12px -> 17px */
+    --radius-2xl: 1.4375rem;  /* 16px -> 23px */
+    --radius-3xl: 2.125rem;   /* 24px -> 34px */
+  }
+
+  .qd-squircle,
+  [class*="rounded-"]:not(.rounded-full):not([class*="rounded-full"]):not(.rounded-none):not([data-corner-shape="round"]) {
+    corner-shape: squircle;
+  }
+
+  /* Keep true circles and full capsule pills strictly circular */
+  .rounded-full,
+  [data-corner-shape="round"] {
+    corner-shape: round;
+  }
+
+  /* Radius compensation for arbitrary pixel rounded utilities on shells, tabs, buoy & checkboxes */
+  .rounded-\[28px\] {
+    border-radius: 40px;
+  }
+
+  .rounded-\[26px\] {
+    border-radius: 37px;
+  }
+
+  .rounded-\[24px\] {
+    border-radius: 34px;
+  }
+
+  .rounded-\[22px\] {
+    border-radius: 31px;
+  }
+
+  .rounded-\[18px\] {
+    border-radius: 25px;
+  }
+
+  .rounded-\[16px\] {
+    border-radius: 23px;
+  }
+
+  .rounded-\[9px\] {
+    border-radius: 13px;
+  }
+
+  .rounded-\[5px\] {
+    border-radius: 7px;
+  }
+
+  .rounded-\[4px\] {
+    border-radius: 6px;
+  }
+
+  .rounded-\[3px\] {
+    border-radius: 4.5px;
+  }
+
+  .rounded-r-\[5px\] {
+    border-top-right-radius: 7px;
+    border-bottom-right-radius: 7px;
+  }
+}
+
+/* Gently dim bright / white-background images in dark mode to avoid glare */
+.qd-dark-theme img:not([data-no-dim="true"]),
+.qd-dark-img-dim {
+  filter: brightness(0.84) contrast(1.04) saturate(0.95);
+  transition: filter 180ms ease;
+}
+
+.qd-dark-theme img:not([data-no-dim="true"]):hover,
+.qd-dark-img-dim:hover {
+  filter: brightness(0.91) contrast(1.02) saturate(0.98);
+}
+
+/* Restrained custom range slider using the single app accent */
+.qd-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 5px;
+  border-radius: 9999px;
+  background: rgba(148, 163, 184, 0.3);
+  outline: none;
+  cursor: pointer;
+}
+
+.qd-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #0f766e;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.22);
+  transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.qd-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.1);
+}
+
+.qd-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #0f766e;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.22);
+  transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Modal & panel entrance animations */
+@keyframes qd-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes qd-scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes qd-slide-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-fadeIn {
+  animation: qd-fade-in 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-scaleIn {
+  animation: qd-scale-in 210ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-in.fade-in {
+  animation: qd-fade-in 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-in.zoom-in-95 {
+  animation: qd-scale-in 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-in.slide-in-from-right-4 {
+  animation: qd-slide-in-right 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes widget-rebound {
+  0% {
+    opacity: 0.99;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.widget-drag-surface {
+  transition:
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease;
+}
+
+.widget-drag-active {
+  transition: none !important;
+  will-change: transform, left, top;
+}
+
+.widget-drag-rebound {
+  animation: widget-rebound 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes widget-expand-in {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes widget-buoy-in {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.widget-expand-enter {
+  animation: widget-expand-in 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.widget-buoy-enter {
+  animation: widget-buoy-in 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Task completion checkbox scale-pulse & quiet particle firework feedback */
+@keyframes task-checkbox-pulse {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.42);
+  }
+  38% {
+    transform: scale(1.26);
+    box-shadow: 0 0 0 5px rgba(16, 185, 129, 0.16);
+  }
+  74% {
+    transform: scale(0.94);
+    box-shadow: 0 0 0 8px rgba(16, 185, 129, 0);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+  }
+}
+
+@keyframes task-check-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.45);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes task-particle-burst {
+  0% {
+    opacity: 0.95;
+    transform: translate(0, 0) scale(0.6);
+  }
+  45% {
+    opacity: 0.9;
+    transform: translate(calc(var(--tx) * 0.72), calc(var(--ty) * 0.72)) scale(1.05);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--tx), var(--ty)) scale(0.2);
+  }
+}
+
+@keyframes task-ring-ripple {
+  0% {
+    opacity: 0.55;
+    transform: scale(0.85);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+
+.task-checkbox-pulse {
+  animation: task-checkbox-pulse 260ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.task-check-pop {
+  animation: task-check-pop 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.task-particle-dot {
+  animation: task-particle-burst 320ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.task-ring-ripple {
+  animation: task-ring-ripple 300ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* 静音版精致微型 SVG 粒子烟火爆发特效动画 */
+@keyframes firework-svg-spark {
+  0% {
+    transform: translate(0, 0) scale(0.25);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  68% {
+    transform: translate(calc(var(--dx) * 0.86), calc(var(--dy) * 0.86)) scale(1);
+    opacity: 0.92;
+  }
+  100% {
+    transform: translate(var(--dx), calc(var(--dy) + 3.5px)) scale(0.1);
+    opacity: 0;
+  }
+}
+
+@keyframes firework-svg-streak {
+  0% {
+    transform: rotate(var(--angle)) translateY(-3px) scaleY(0.25);
+    opacity: 0;
+  }
+  20% {
+    transform: rotate(var(--angle)) translateY(-8px) scaleY(1.25);
+    opacity: 1;
+  }
+  70% {
+    transform: rotate(var(--angle)) translateY(calc(var(--dist) * -0.82)) scaleY(0.85);
+    opacity: 0.85;
+  }
+  100% {
+    transform: rotate(var(--angle)) translateY(calc(var(--dist) * -1)) scaleY(0.15);
+    opacity: 0;
+  }
+}
+
+@keyframes firework-svg-shockwave {
+  0% {
+    r: 3px;
+    opacity: 0.85;
+    stroke-width: 1.8px;
+  }
+  100% {
+    r: 22px;
+    opacity: 0;
+    stroke-width: 0.25px;
+  }
+}
+
+@keyframes firework-svg-core-glow {
+  0% {
+    r: 2px;
+    opacity: 0.55;
+  }
+  40% {
+    r: 12px;
+    opacity: 0.28;
+  }
+  100% {
+    r: 18px;
+    opacity: 0;
+  }
+}
+
+@keyframes firework-svg-twinkle {
+  0% {
+    transform: translate(0, 0) rotate(0deg) scale(0.2);
+    opacity: 0;
+  }
+  22% {
+    opacity: 1;
+  }
+  58% {
+    transform: translate(calc(var(--dx) * 0.76), calc(var(--dy) * 0.76)) rotate(95deg) scale(1.15);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate(var(--dx), calc(var(--dy) + 2.5px)) rotate(190deg) scale(0);
+    opacity: 0;
+  }
+}
+
+.firework-spark {
+  transform-origin: 0px 0px;
+  animation: firework-svg-spark 500ms cubic-bezier(0.15, 0.86, 0.32, 1) forwards;
+}
+
+.firework-streak {
+  transform-origin: 0px 0px;
+  animation: firework-svg-streak 440ms cubic-bezier(0.16, 0.88, 0.34, 1) forwards;
+}
+
+.firework-twinkle {
+  transform-origin: 0px 0px;
+  animation: firework-svg-twinkle 520ms cubic-bezier(0.16, 0.84, 0.38, 1) forwards;
+}
+
+.firework-shockwave {
+  animation: firework-svg-shockwave 420ms cubic-bezier(0.18, 0.82, 0.38, 1) forwards;
+}
+
+.firework-core-glow {
+  animation: firework-svg-core-glow 380ms cubic-bezier(0.18, 0.82, 0.38, 1) forwards;
+}
+
+/* Subtle focus placeholder animation for quick-add input */
+.quick-add-input::placeholder {
+  color: #8E8D87;
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.qd-dark-theme .quick-add-input::placeholder {
+  color: #A6AEBC;
+}
+
+.quick-add-input:focus::placeholder {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+/* Custom buoy mascot idle/hover micro-animations */
+@keyframes buoy-wiggle {
+  0%, 100% {
+    transform: rotate(0deg) scale(1);
+  }
+  20% {
+    transform: rotate(-7deg) scale(1.04);
+  }
+  45% {
+    transform: rotate(6deg) scale(1.04);
+  }
+  70% {
+    transform: rotate(-3deg) scale(1.01);
+  }
+}
+
+@keyframes buoy-float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+
+@keyframes buoy-scurry {
+  0%, 62%, 100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  67% {
+    transform: translate(-1.5px, -1px) rotate(-9deg);
+  }
+  72% {
+    transform: translate(1.5px, 0.5px) rotate(8deg);
+  }
+  77% {
+    transform: translate(-1.5px, 0px) rotate(-7deg);
+  }
+  82% {
+    transform: translate(1px, -0.5px) rotate(6deg);
+  }
+  88% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+}
+
+.buoy-anim-wiggle {
+  animation: buoy-wiggle 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.buoy-anim-float {
+  animation: buoy-float 2.6s ease-in-out infinite;
+}
+
+.buoy-anim-scurry {
+  animation: buoy-scurry 3.2s linear infinite;
+}
+
+@keyframes qd-confetti-fall {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(0.75);
+  }
+  20% {
+    opacity: 1;
+    transform: translate3d(calc(var(--cx) * 0.45), calc(var(--cy) * 0.55), 0) rotate(90deg) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--cx), calc(var(--cy) + 180px), 0) rotate(var(--crot)) scale(0.6);
+  }
+}
+
+.qd-confetti-piece {
+  animation: qd-confetti-fall 1.65s cubic-bezier(0.16, 0.85, 0.3, 1) forwards;
+}
+
+@keyframes qd-rain-fall {
+  0% {
+    transform: translate3d(0, -10vh, 0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.35;
+  }
+  85% {
+    opacity: 0.35;
+  }
+  100% {
+    transform: translate3d(-24px, 110vh, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes qd-breath-aura {
+  0%, 100% {
+    transform: scale(0.96);
+    opacity: 0.32;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 0.62;
+  }
+}
+
+.qd-rain-streak {
+  animation: qd-rain-fall linear infinite;
+}
+
+.qd-breath-aura {
+  animation: qd-breath-aura 5.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

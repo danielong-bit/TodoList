@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Remix QuietDesk Todo — 桌面待办部件交互预览</title>
+    <meta name="description" content="小巧、安静的浅色半透明桌面待办与晚间复盘工具（第一阶段交互预览）" />
+    <meta property="og:title" content="Remix QuietDesk Todo — 桌面待办部件交互预览" />
+    <meta property="og:description" content="小巧、安静的浅色半透明桌面待办与晚间复盘工具（第一阶段交互预览）" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="/assets/icon.svg" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+      (function () {
+        function isExternalExtensionError(msg, stack, filename) {
+          var text = [msg, stack, filename].filter(Boolean).join(' ');
+          return (
+            text.indexOf('chrome-extension://') !== -1 ||
+            text.indexOf('moz-extension://') !== -1 ||
+            text.indexOf('safari-extension://') !== -1 ||
+            text.indexOf('Failed to connect to MetaMask') !== -1
+          );
+        }
+        window.addEventListener(
+          'unhandledrejection',
+          function (event) {
+            var reason = event && event.reason;
+            var msg =
+              typeof reason === 'string'
+                ? reason
+                : (reason && reason.message) || '';
+            var stack = (reason && reason.stack) || '';
+            if (isExternalExtensionError(msg, stack, '')) {
+              event.preventDefault();
+              event.stopImmediatePropagation();
+            }
+          },
+          true
+        );
+        window.addEventListener(
+          'error',
+          function (event) {
+            var err = event && event.error;
+            if (
+              isExternalExtensionError(
+                (event && event.message) || (err && err.message) || '',
+                (err && err.stack) || '',
+                (event && event.filename) || ''
+              )
+            ) {
+              event.preventDefault();
+              event.stopImmediatePropagation();
+            }
+          },
+          true
+        );
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

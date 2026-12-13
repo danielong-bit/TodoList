@@ -1,0 +1,8 @@
+{
+  "name": "Remix Remix Remix QuietDesk Todo — 桌面待办部件交互预览",
+  "description": "小巧、安静的浅色半透明桌面待办与晚间复盘工具（第一阶段交互预览）",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
