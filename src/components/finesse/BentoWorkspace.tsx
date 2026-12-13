@@ -45,6 +45,7 @@ import {
   CapsuleAnalyticsDeck,
 } from './CapsuleAnalyticsDeck';
 import { CategoryIcon } from '../CategoryIcon';
+import { DayQueuePanel } from '../DayQueuePanel';
 
 export type WorkspaceViewTab = 'list' | 'habits' | 'matrix';
 
@@ -156,17 +157,32 @@ export const BentoWorkspace: React.FC<BentoWorkspaceProps> = ({
     }
   }, [isQuickCreateOpen, selectedCategoryId, categories]);
 
-  // Close quick-create modal on Escape
+  const quickDialogRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!isQuickCreateOpen) return;
+    const previousFocus = document.activeElement as HTMLElement | null;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsQuickCreateOpen(false);
+      if (e.isComposing || e.keyCode === 229) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setIsQuickCreateOpen(false);
+      }
+      if (e.key !== 'Tab') return;
+      const controls = Array.from(quickDialogRef.current?.querySelectorAll<HTMLElement>(
+        'button:not(:disabled),input:not(:disabled),[href]'
+      ) || []);
+      if (!controls.length) return;
+      const index = controls.indexOf(document.activeElement as HTMLElement);
+      if (e.shiftKey && index <= 0) { e.preventDefault(); controls.at(-1)?.focus(); }
+      else if (!e.shiftKey && (index < 0 || index === controls.length - 1)) { e.preventDefault(); controls[0].focus(); }
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
+    };
   }, [isQuickCreateOpen]);
 
-  // Shared-state filtered tasks for activeDate
   const dayTasksAll = useMemo(
     () =>
       tasks.filter(
@@ -323,7 +339,6 @@ export const BentoWorkspace: React.FC<BentoWorkspaceProps> = ({
     setQuickTitle('');
     setQuickPriority(false);
     setIsQuickCreateOpen(false);
-    onShowToast(`已写入「${trimmed}」，指标与图表已同步更新`);
   };
 
   // Clean 7-item Left Rail: 工作台 | 专注 | 日历 | 复盘 | 场景包 | (bottom: KuroCat | 设置)
@@ -674,6 +689,7 @@ export const BentoWorkspace: React.FC<BentoWorkspaceProps> = ({
              ================================================================ */}
           {activeView === 'list' && (
             <>
+              <DayQueuePanel tasks={tasks} today={todayStr} activeDate={activeDateStr} dark={isDarkTheme} onToday={() => onSelectDate(todayStr)} onOpenTask={onOpenTaskDetail} />
               <div
                 className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[1fr_1fr_1.02fr] items-stretch"
                 style={{ gap: 'var(--gap)' }}
@@ -1556,6 +1572,7 @@ export const BentoWorkspace: React.FC<BentoWorkspaceProps> = ({
          ==================================================================== */}
       {isQuickCreateOpen && (
         <div
+          ref={quickDialogRef}
           role="dialog"
           aria-modal="true"
           aria-label="新建任务"
@@ -1600,6 +1617,7 @@ export const BentoWorkspace: React.FC<BentoWorkspaceProps> = ({
               <div>
                 <input
                   ref={quickInputRef}
+                  aria-label="任务内容"
                   type="text"
                   value={quickTitle}
                   onChange={(e) => setQuickTitle(e.target.value)}

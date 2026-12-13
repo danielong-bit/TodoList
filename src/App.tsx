@@ -143,11 +143,10 @@ import { parseNaturalTaskInput } from './nlpParser';
 import { CommandPaletteModal } from './components/CommandPaletteModal';
 import { DesktopQuickDock } from './components/DesktopQuickDock';
 import {
-  KuroCatCompanion,
-  KuroCatPrefs,
+  type KuroCatPrefs,
   loadKuroCatPrefs,
   saveKuroCatPrefs,
-} from './components/KuroCatCompanion';
+} from './kurocat/preferences';
 import { ShortcutCheatSheetModal } from './components/ShortcutCheatSheetModal';
 import { ProcrastinationBusterCard } from './components/ProcrastinationBusterCard';
 import { MonkModeBar, getCircadianPhase } from './components/MonkModeBar';
@@ -159,6 +158,9 @@ import {
   requestAiDecomposeTask,
 } from './apiClient';
 import { BentoWorkspace } from './components/finesse/BentoWorkspace';
+import { DayQueuePanel } from './components/DayQueuePanel';
+
+const KuroCatCompanion = React.lazy(() => import('./components/KuroCatCompanion').then(module => ({ default: module.KuroCatCompanion })));
 
 export default function App() {
   const [activeClientProfile] = useState(() => getActiveClientProfile());
@@ -206,6 +208,7 @@ export default function App() {
   const [isSigningInGoogle, setIsSigningInGoogle] = useState<boolean>(false);
   const syncDebounceTimerRef = useRef<number | null>(null);
   const isApplyingSyncedStateRef = useRef<boolean>(false);
+  const syncInFlightRef = useRef<Promise<void> | null>(null);
 
   const todayStr = getLocalTodayStr();
   const [activeDate, setActiveDate] = useState<string>(todayStr);
@@ -587,48 +590,50 @@ export default function App() {
     stateOverride?: AppDataState,
     silent = false
   ) => {
-    const currentLocalState = stateOverride ?? latestAppStateRef.current;
+    if (!storageAvailable) return;
     if (!navigator.onLine) {
       setSyncStatus('offline');
-      if (!silent) {
-        showToast('当前处于离线模式，修改已安全存入本地待同步队列');
-      }
+      if (!silent) showToast('当前处于离线模式，修改已安全存入本地待同步队列');
       return;
     }
+    // Focus/visibility events and debounced saves can all ask for a sync.
+    // A single flight prevents older requests from racing a newer write.
+    if (syncInFlightRef.current) return syncInFlightRef.current;
+    const snapshot = stateOverride === latestAppStateRef.current ? stateOverride : latestAppStateRef.current;
+    const stillCurrent = () => latestAppStateRef.current === snapshot;
 
-    setSyncStatus('syncing');
-    setSyncError(null);
-    const res = await performClientSync(
-      activeClientProfile,
-      currentLocalState
-    );
-    setSyncStatus(res.status);
-    if (res.ok) {
-      isApplyingSyncedStateRef.current = true;
-      // 保留用户当前最新的本地个性化设置 (settings)，避免后台同步或窗口聚焦时将刚修改的设置覆盖回旧值
-      const mergedWithLatestSettings: AppDataState = {
-        ...res.mergedState,
-        settings: {
-          ...res.mergedState.settings,
-          ...latestAppStateRef.current.settings,
-        },
-      };
-      latestAppStateRef.current = mergedWithLatestSettings;
-      saveAppState(mergedWithLatestSettings, activeClientProfile);
-      setAppState(mergedWithLatestSettings);
-      if (!silent) {
-        showToast(
-          res.cloudSource === 'google-drive-appdata'
-            ? '已同步至 Google Drive (appDataFolder) 与服务端持久化存储'
-            : res.cloudSource === 'server-persistence'
-            ? '已完成服务端实时持久化与记录级双向合并'
-            : '已完成本地镜像同步'
-        );
+    const flight = (async () => {
+      setSyncStatus('syncing');
+      setSyncError(null);
+      const res = await performClientSync(activeClientProfile, snapshot, { canCommitLocal: stillCurrent });
+      if (!stillCurrent()) return;
+      setSyncStatus(res.status);
+      if (res.ok) {
+        isApplyingSyncedStateRef.current = true;
+        const mergedWithLatestSettings: AppDataState = {
+          ...res.mergedState,
+          settings: { ...res.mergedState.settings, ...latestAppStateRef.current.settings },
+        };
+        latestAppStateRef.current = mergedWithLatestSettings;
+        saveAppState(mergedWithLatestSettings, activeClientProfile);
+        setAppState(mergedWithLatestSettings);
+        if (!silent) showToast(res.cloudSource === 'google-drive-appdata'
+          ? '已同步至 Google Drive'
+          : res.cloudSource === 'server-persistence' ? '已同步至服务端' : '已保存在本机');
+      } else {
+        setSyncError(res.errorMessage || null);
+        if (!silent && res.errorMessage) showToast(res.errorMessage);
       }
-    } else {
-      setSyncError(res.errorMessage || null);
-      if (!silent && res.errorMessage) {
-        showToast(res.errorMessage);
+    })();
+    syncInFlightRef.current = flight;
+    try {
+      await flight;
+    } finally {
+      syncInFlightRef.current = null;
+      // A later local edit will not be overwritten or dropped from the queue.
+      // If its debounced attempt joined this flight, send it on the next pass.
+      if (latestAppStateRef.current !== snapshot && !isApplyingSyncedStateRef.current && navigator.onLine) {
+        window.setTimeout(() => { void runSyncForActiveClient(undefined, true); }, 0);
       }
     }
   };
@@ -2395,6 +2400,7 @@ export default function App() {
         : prev.dailyMustDos,
       tasks: [...prev.tasks, newTask],
     }));
+    if (effectivePlanned !== activeDate) setActiveDate(effectivePlanned);
     playTaskAddSound(appState.settings.soundEnabled);
     showToast(
       parsed.summaryParts.length > 0
@@ -2443,7 +2449,7 @@ export default function App() {
     const targetCategoryId =
       (useSmart && liveParsedQuickAdd?.categoryId) ||
       appState.categories.find((c) => c.id === newTodoCategory)?.id ||
-      appState.categories[0].id;
+      appState.categories[0]?.id || 'cat-life';
 
     const nowIso = new Date().toISOString();
     const shouldBeDailyMustDo =
@@ -2537,6 +2543,7 @@ export default function App() {
     }
 
     setNewTodoTitle('');
+    if (resolvedPlannedDate !== activeDate) setActiveDate(resolvedPlannedDate);
     setNewTodoDueDate('');
     setNewTodoStartTime('');
     setNewTodoEndTime('');
@@ -4392,6 +4399,28 @@ export default function App() {
     (t) => t.status === activeTab
   );
 
+  const openTaskFromQueue = (taskId: string) => {
+    const task = appState.tasks.find(item => item.id === taskId);
+    if (!task) return;
+    setActiveDate(task.plannedDate);
+    setActiveTab(task.status);
+    setSelectedCategoryFilter('all');
+    setSelectedTagFilter(null);
+    setSearchQuery('');
+    setAppState(state => state.categories.some(c => c.id === task.categoryId && c.collapsed)
+      ? { ...state, categories: state.categories.map(c => c.id === task.categoryId ? { ...c, collapsed: false } : c) }
+      : state);
+    setWorkspaceView('desktop');
+    changeExpanded(true);
+    // The destination may enter with a layout animation. Focus only after it exists.
+    window.setTimeout(() => {
+      const row = document.getElementById('quietdesk-task-' + taskId);
+      if (!row) return;
+      row.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      row.focus({ preventScroll: true });
+    }, 320);
+  };
+
   const sortTasksList = (tasks: Task[], autoSort: boolean): Task[] => {
     return [...tasks].sort((a, b) => {
       // 1. 重点任务优先 (Priority star always first)
@@ -5300,15 +5329,7 @@ export default function App() {
             onStartFocusTask={handleStartFocus}
             onStartTwoMinFocus={handleShrinkToTwoMin}
             onToggleFocusRunning={handleToggleFocusRunning}
-            onOpenTaskDetail={(taskId) => {
-              const target = appState.tasks.find((t) => t.id === taskId);
-              if (target) {
-                setActiveDate(target.plannedDate);
-                setWorkspaceView('desktop');
-                changeExpanded(true);
-                showToast(`已定位任务「${target.title.slice(0, 14)}」`);
-              }
-            }}
+            onOpenTaskDetail={openTaskFromQueue}
             onSwitchToDesktopMode={() => {
               setWorkspaceView('desktop');
               playToggleSound(appState.settings.soundEnabled);
@@ -5435,7 +5456,7 @@ export default function App() {
       >
         {!isExpanded ? (
           /* ================= 收起状态：官方 KuroCat 3D/2D 桌宠直接替代浮标 ================= */
-          <KuroCatCompanion
+          <React.Suspense fallback={<button type="button" onClick={() => changeExpanded(true)} className="rounded-full px-4 py-2 text-sm bg-stone-100 text-stone-900">打开待办</button>}><KuroCatCompanion
             mode="buoy"
             prefs={kuroCatPrefs}
             onChangePrefs={setKuroCatPrefs}
@@ -5462,7 +5483,7 @@ export default function App() {
               changeExpanded(true);
             }}
             buoySpeechText={buoySpeechText}
-          />
+          /></React.Suspense>
         ) : (
           /* ================= 展开状态：纯净还原参考图 1 的浅色半透明大圆角卡片 ================= */
           <div className="relative w-full h-full group/card-wrap">
@@ -6094,6 +6115,8 @@ export default function App() {
 
             {/* 按需显示的通知条 / 搜索框 / 批量操作栏（默认无占位，保持列表顶部干净利落） */}
             <div className="px-5 space-y-1.5">
+              <DayQueuePanel tasks={appState.tasks} today={todayStr} activeDate={activeDate} dark={isDarkGlass} onToday={() => setActiveDate(todayStr)} onOpenTask={openTaskFromQueue} />
+
 
               {/* 状态栏：顺延通知条（自动在状态栏显示「已顺延」通知，并提供撤销入口） */}
               {postponeNotice && (
@@ -7002,6 +7025,7 @@ export default function App() {
                     }}
                     onKeyDown={(e) => {
                       clearQuickAddLongPress();
+                      if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                       if (
                         isQuickAddFocused &&
                         autocompleteSuggestions.length > 0
@@ -7021,15 +7045,6 @@ export default function App() {
                             prev > 0
                               ? prev - 1
                               : autocompleteSuggestions.length - 1
-                          );
-                          return;
-                        }
-                        if (e.key === 'Tab') {
-                          e.preventDefault();
-                          const targetIdx =
-                            activeSuggestionIdx >= 0 ? activeSuggestionIdx : 0;
-                          handleSelectSuggestion(
-                            autocompleteSuggestions[targetIdx]
                           );
                           return;
                         }
@@ -8170,8 +8185,8 @@ export default function App() {
       />
 
       {/* 展开卡片或 Bento 工作台模式下显示独立悬浮 KuroCat（桌面收起态已直接替代浮标，保证屏幕永远只有一只 KuroCat） */}
-      {(workspaceView === 'bento' || isExpanded) && (
-        <KuroCatCompanion
+      {kuroCatPrefs.visible && (workspaceView === 'bento' || isExpanded) && (
+        <React.Suspense fallback={null}><KuroCatCompanion
           mode="floating"
           prefs={kuroCatPrefs}
           onChangePrefs={setKuroCatPrefs}
@@ -8186,7 +8201,7 @@ export default function App() {
             ).length
           }
           soundEnabled={appState.settings.soundEnabled}
-        />
+        /></React.Suspense>
       )}
 
       {/* 桌面底部精简 5 项启动坞（仅在经典桌面悬浮模式下展示，Bento 模式由 88px 左侧导航轨承载） */}

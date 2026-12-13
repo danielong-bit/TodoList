@@ -541,6 +541,9 @@ export const TaskItem: React.FC<TaskItemProps> = ({
       ref={rowRef}
       layout="position"
       layoutId={`task-row-${task.id}`}
+      id={`quietdesk-task-${task.id}`}
+      tabIndex={-1}
+
       initial={
         hasEnteredRef.current
           ? false

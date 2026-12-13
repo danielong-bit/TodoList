@@ -1136,7 +1136,8 @@ function stateToCloudEnvelope(
 
 export async function performClientSync(
   clientId: ClientProfileId,
-  currentClientState?: AppDataState
+  currentClientState?: AppDataState,
+  options: { canCommitLocal?: () => boolean } = {}
 ): Promise<{
   ok: boolean;
   status: SyncStatusState;
@@ -1249,8 +1250,11 @@ export async function performClientSync(
     }
 
     saveLocalCloudMirror(mergeResult.nextCloudEnvelope);
-    saveAppState(mergeResult.mergedClientState, clientId);
-    clearPendingQueue(clientId);
+    if (options.canCommitLocal?.() !== false) {
+      const localWrite = saveAppState(mergeResult.mergedClientState, clientId);
+      if (!localWrite.ok) throw new Error(localWrite.error || '未能安全写入本地工作区。');
+      clearPendingQueue(clientId);
+    }
 
     const updatedMeta: ClientSyncMeta = {
       ...meta,

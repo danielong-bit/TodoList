@@ -136,6 +136,14 @@ export function getPreMigrationBackup(): PreMigrationBackupSnapshot | null {
   }
 }
 
+function parseWorkspaceSnapshot(raw: string): AppDataState {
+  const parsed = JSON.parse(raw) as AppDataState | null;
+  if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.tasks)) {
+    throw new Error('未找到有效的任务记录');
+  }
+  return parsed;
+}
+
 export function loadAppState(
   clientProfile: ClientProfileId = getActiveClientProfile()
 ): StorageLoadResult {
@@ -201,7 +209,7 @@ export function loadAppState(
       window.localStorage.setItem(storageKey, JSON.stringify(seeded));
       return { state: seeded, storageAvailable: true };
     }
-    const parsed = JSON.parse(raw);
+    const parsed = parseWorkspaceSnapshot(raw);
     const validated = validateAndNormalizeState(parsed, initial, clientProfile);
     if (parsed.version !== 2) {
       window.localStorage.setItem(storageKey, JSON.stringify(validated));
@@ -211,8 +219,8 @@ export function loadAppState(
   } catch (err) {
     return {
       state: initial,
-      storageAvailable: true,
-      errorMessage: `读取本地缓存数据时发生格式异常，已加载默认状态（${
+      storageAvailable: false,
+      errorMessage: `本地工作区无法读取。原有数据已保留，已暂停自动保存和同步（${
         err instanceof Error ? err.message : '未知错误'
       }）。`,
     };
@@ -224,6 +232,12 @@ export function saveAppState(
   clientProfile: ClientProfileId = getActiveClientProfile()
 ): { ok: boolean; error?: string } {
   const storageKey = CLIENT_STORAGE_KEYS[clientProfile];
+  try {
+    const previous = window.localStorage.getItem(storageKey);
+    if (previous !== null) parseWorkspaceSnapshot(previous);
+  } catch {
+    return { ok: false, error: '无法安全覆盖本地工作区。原有数据未被替换。' };
+  }
   try {
     window.localStorage.setItem(storageKey, JSON.stringify(state));
     return { ok: true };

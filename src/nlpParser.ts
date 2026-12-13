@@ -19,6 +19,18 @@ function pad2(n: number): string {
   return String(n).padStart(2, '0');
 }
 
+function calendarDate(year: number, month: number, day: number): string | undefined {
+  if (year < 1900 || year > 9999 || month < 1 || month > 12 || day < 1 || day > 31) return undefined;
+  const date = new Date(year, month - 1, day, 12);
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return undefined;
+  return `${year}-${pad2(month)}-${pad2(day)}`;
+}
+
+function meridiemTime(h: string, m: string | undefined, period: string): string {
+  const hour = Number(h) % 12 + (period.toLowerCase() === 'pm' ? 12 : 0);
+  return `${pad2(hour)}:${m ?? '00'}`;
+}
+
 function addMinutesToHHMM(hhmm: string, mins: number): string {
   const [h, m] = hhmm.split(':').map(Number);
   const total = Math.min(23 * 60 + 59, Math.max(0, h * 60 + m + mins));
@@ -104,9 +116,9 @@ export function parseNaturalTaskInput(
 
   // 5. Extract explicit deadline (ddl:..., due:..., 截止...)
   working = working.replace(
-    /(?:ddl[:：]?|due[:：]|截止(?:于|到)?)(\S+)/i,
+    /(?:^|\s)(?:ddl[:：]|due[:：]|截止(?:于|到)?)[ \t]*(\S+)/i,
     (full, ddlVal: string) => {
-      const resolved = resolveDateToken(ddlVal, todayStr);
+      const resolved = resolveDateToken(ddlVal.replace(/[，。,.]$/, ''), todayStr);
       if (resolved) {
         dueDate = resolved;
         return ' ';
@@ -115,8 +127,25 @@ export function parseNaturalTaskInput(
     }
   );
 
-  // 6. Extract HH:mm - HH:mm range (e.g. 14:00-15:30 or 9:00~10:30)
+  // Parse meridiem before generic HH:mm so "3:30pm" is never stored at 03:30.
   working = working.replace(
+    /\b(1[0-2]|[1-9])(?::([0-5]\d))?\s*(am|pm)\s*(?:-|–|~|to)\s*(1[0-2]|[1-9])(?::([0-5]\d))?\s*(am|pm)\b/i,
+    (_, h1, m1, p1, h2, m2, p2) => {
+      startTime = meridiemTime(h1, m1, p1);
+      endTime = meridiemTime(h2, m2, p2);
+      return ' ';
+    }
+  );
+  if (!startTime) {
+    working = working.replace(/\b(1[0-2]|[1-9])(?::([0-5]\d))?\s*(am|pm)\b/i, (_, h, m, period) => {
+      startTime = meridiemTime(h, m, period);
+      endTime = addMinutesToHHMM(startTime, 60);
+      return ' ';
+    });
+  }
+
+  // 6. Extract HH:mm - HH:mm range (e.g. 14:00-15:30 or 9:00~10:30)
+  if (!startTime) working = working.replace(
     /\b([01]?\d|2[0-3]):([0-5]\d)\s*(?:-|–|~|至|到)\s*([01]?\d|2[0-3]):([0-5]\d)\b/,
     (_full, h1: string, m1: string, h2: string, m2: string) => {
       startTime = `${pad2(Number(h1))}:${m1}`;
@@ -164,12 +193,8 @@ export function parseNaturalTaskInput(
       resolve: () => todayStr,
     },
     {
-      regex: /(\S*?)?(明天|明日|tomorrow|tmr)/i,
-      resolve: (m) => {
-        // Avoid stripping inside unrelated words unless standalone or at start
-        if (m[1] && m[1].length > 0) return undefined;
-        return addDaysStr(todayStr, 1);
-      },
+      regex: /(?:^|\s)(明天|明日|tomorrow|tmr)(?=\s|$|[，,])/i,
+      resolve: () => addDaysStr(todayStr, 1),
     },
     {
       regex: /(?:^|\s)(后天)(?=\s|$)/,
@@ -208,16 +233,12 @@ export function parseNaturalTaskInput(
       },
     },
     {
-      regex: /\b(\d{1,2})月(\d{1,2})[日号]\b/,
-      resolve: (m) => {
-        const year = Number(todayStr.slice(0, 4));
-        const mo = Number(m[1]);
-        const da = Number(m[2]);
-        if (mo >= 1 && mo <= 12 && da >= 1 && da <= 31) {
-          return `${year}-${pad2(mo)}-${pad2(da)}`;
-        }
-        return undefined;
-      },
+      regex: /(?:^|\s)(\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2})(?=\s|$|[，,])/,
+      resolve: (m) => resolveDateToken(m[1], todayStr),
+    },
+    {
+      regex: /(\d{1,2})月(\d{1,2})[日号]/,
+      resolve: (m) => calendarDate(Number(todayStr.slice(0, 4)), Number(m[1]), Number(m[2])),
     },
   ];
 
@@ -251,12 +272,14 @@ export function parseNaturalTaskInput(
   const finalTitle = cleanTitle || rawInput.trim();
 
   const summaryParts: string[] = [];
-  if (plannedDate && plannedDate !== activeDateStr) {
+  if (plannedDate) {
     summaryParts.push(
       plannedDate === todayStr
         ? '计划 今天'
         : plannedDate === addDaysStr(todayStr, 1)
         ? '计划 明天'
+        : plannedDate === activeDateStr
+        ? `计划 所选日期 ${plannedDate.slice(5)}`
         : `计划 ${plannedDate.slice(5)}`
     );
   }
@@ -300,15 +323,11 @@ function resolveDateToken(token: string, todayStr: string): string | undefined {
   if (clean === '今天' || clean === 'today') return todayStr;
   if (clean === '明天' || clean === 'tomorrow' || clean === 'tmr') return addDaysStr(todayStr, 1);
   if (clean === '后天') return addDaysStr(todayStr, 2);
-  if (/^\d{4}-\d{2}-\d{2}$/.test(clean)) return clean;
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(clean);
+  if (iso) return calendarDate(Number(iso[1]), Number(iso[2]), Number(iso[3]));
   const md = /^(\d{1,2})[/-](\d{1,2})$/.exec(clean);
   if (md) {
-    const year = todayStr.slice(0, 4);
-    const mo = Number(md[1]);
-    const da = Number(md[2]);
-    if (mo >= 1 && mo <= 12 && da >= 1 && da <= 31) {
-      return `${year}-${pad2(mo)}-${pad2(da)}`;
-    }
+    return calendarDate(Number(todayStr.slice(0, 4)), Number(md[1]), Number(md[2]));
   }
   return undefined;
 }

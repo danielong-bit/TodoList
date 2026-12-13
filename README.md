@@ -4,11 +4,17 @@ QuietDesk is a personal to-do workspace with a calendar, focus tools, evening re
 
 ## Work locally
 
-1. Install a Node.js version supported by Vite and run `npm install`.
-2. Run `npm run dev` and open `http://127.0.0.1:3000`.
-3. Use `npm run lint` for type checking and `npm run build` for a frontend build.
+1. Install Node.js 22.12 or newer. On Windows, double-click `Open-QuietDesk.cmd`. Keep the console open while using QuietDesk.
+2. For a development checkout, run `npm ci`, then `npm run dev`, and open `http://127.0.0.1:3000`.
+3. Run `npm test`, `npm run lint`, and `npm run build` to verify changes.
 
 The app starts with no preloaded tasks, balances, transactions, or weekly bills. Categories and reusable routine templates are included. This repo contains source only, not a running public service or exported user records.
+
+## Everyday workflow
+
+- **今日重点** shows overdue deadlines, tasks due today, today's plan and unfinished carryovers without listing the same task twice. Choose a task to jump to its original date and status.
+- Quick capture understands examples such as `Call workshop tomorrow 3:30pm due:12/20 #car` and `明天交文件 下午3点半`. Planned dates and hard deadlines are separate.
+- Local changes take precedence over a sync response that started before they were made. If the saved workspace can't be read, the app preserves its original bytes instead of replacing them with a blank workspace.
 
 ## Optional connections
 
